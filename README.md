@@ -9,9 +9,8 @@ En esta práctica hemos trabajado con dos **componentes de entrada** del disposi
 🎬 **[Ver el vídeo completo de la ejecución (Video/ejecucion.mp4)](Video/ejecucion.mp4)** (2:39). Primero se ejecuta la escena de los guerreros y después la escena de la pantalla con el micrófono y la cámara.
 
 La práctica se ha ejecutado en Unity 6.5 (6000.5.11f1, URP) partiendo del proyecto de la práctica de delegados y eventos (P04), del que se reutilizan los guerreros *Mini Legion Footman* y *Mini Legion Lich*. Dispositivos del equipo en el que se grabó:
-- **Micrófono**: el script detecta tres (*NVIDIA Broadcast*, *CORSAIR VOID WIRELESS Gaming Headset* y *K66*) y elige automáticamente el primero físico, el del headset Corsair.
-- **Cámara**: el equipo solo tiene cámaras virtuales (*NVIDIA Broadcast* y *OBS Virtual Camera*), así que en la pantalla se ve la imagen que emite NVIDIA Broadcast cuando no tiene una webcam física conectada. Con una webcam física se vería su imagen sin cambiar nada del código.
-
+- **Micrófono**
+- **Cámara**
 ---
 
 ## Ejercicio 1: Sonido cuando un guerrero alcanza un objetivo
