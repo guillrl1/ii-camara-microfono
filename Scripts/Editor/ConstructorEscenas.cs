@@ -90,8 +90,8 @@ public static class ConstructorEscenas
         Scene escena = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 
         Camera cam = Camera.main;
-        cam.transform.position = new Vector3(0f, 21f, -25f);
-        cam.transform.rotation = Quaternion.Euler(42f, 0f, 0f);
+        cam.transform.position = new Vector3(0f, 15f, -19.5f);
+        cam.transform.rotation = Quaternion.Euler(45f, 0f, 0f);
 
         Material cesped = Mat("Cesped", new Color(0.32f, 0.52f, 0.25f));
         Material tierra = Mat("Tierra", new Color(0.45f, 0.36f, 0.25f));
@@ -148,11 +148,11 @@ public static class ConstructorEscenas
 
         // --- Guerreros ---
         GameObject grupoGuerreros = new GameObject("Guerreros");
-        CrearGuerrero("Caballero Rojo", new Vector3(-3f, 0f, 3f), new Color(0.7f, 0.12f, 0.12f), espada, objetivos, false, false, 4.0f, grupoGuerreros.transform);
-        CrearGuerrero("Caballero Azul", new Vector3(3f, 0f, 3f), new Color(0.12f, 0.3f, 0.75f), espada, objetivos, false, false, 3.6f, grupoGuerreros.transform);
-        CrearGuerrero("Samurai Negro", new Vector3(-3f, 0f, -3f), new Color(0.12f, 0.12f, 0.14f), katana, objetivos, true, false, 4.4f, grupoGuerreros.transform);
-        CrearGuerrero("Samurai Verde", new Vector3(3f, 0f, -3f), new Color(0.15f, 0.45f, 0.2f), katana, objetivos, true, false, 3.8f, grupoGuerreros.transform);
-        CrearGuerrero("Jugador", new Vector3(0f, 0f, 0f), new Color(0.95f, 0.75f, 0.2f), katana, objetivos, true, true, 6f, grupoGuerreros.transform);
+        CrearGuerrero("Soldado Rojo", new Vector3(-3f, 0f, 3f), new Color(0.8f, 0.15f, 0.15f), espada, objetivos, false, false, 3.2f, grupoGuerreros.transform);
+        CrearGuerrero("Soldado Azul", new Vector3(3f, 0f, 3f), new Color(0.15f, 0.35f, 0.85f), espada, objetivos, false, false, 2.8f, grupoGuerreros.transform);
+        CrearGuerrero("Lich Morado", new Vector3(-3f, 0f, -3f), new Color(0.55f, 0.2f, 0.75f), katana, objetivos, true, false, 3.0f, grupoGuerreros.transform);
+        CrearGuerrero("Lich Verde", new Vector3(3f, 0f, -3f), new Color(0.15f, 0.6f, 0.25f), katana, objetivos, true, false, 2.6f, grupoGuerreros.transform);
+        CrearGuerrero("Jugador", new Vector3(0f, 0f, 0f), new Color(1f, 0.8f, 0.2f), espada, objetivos, false, true, 4.5f, grupoGuerreros.transform);
 
         // --- Música de fondo ---
         GameObject goMusica = new GameObject("Musica de fondo");
@@ -171,9 +171,15 @@ public static class ConstructorEscenas
         EditorSceneManager.SaveScene(escena, RutaGuerreros);
     }
 
+    // Modelos de la escena de los guerreros (P04). Si no están, se usan primitivas.
+    const string PrefabSoldado = "Assets/Mini Legion Footman PBR HP Polyart/Prefabs/FootmanHP.prefab";
+    const float EscalaModelo = 1.7f;
+    const string PrefabLich = "Assets/Mini Legion Lich PBR HP Polyart/Prefabs/FreeLichHP.prefab";
+
     static void CrearGuerrero(string nombre, Vector3 pos, Color color, AudioClip sonido, Objetivo[] objetivos,
                               bool samurai, bool jugador, float velocidad, Transform padre)
     {
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(samurai ? PrefabLich : PrefabSoldado);
         Material matCuerpo = Mat("Guerrero_" + nombre.Replace(" ", ""), color);
         Material piel = Mat("Piel", new Color(0.96f, 0.8f, 0.65f));
         Material acero = Mat("Acero", new Color(0.82f, 0.84f, 0.88f), 0.85f);
@@ -200,23 +206,56 @@ public static class ConstructorEscenas
         fuente.spatialBlend = 0.5f;
         fuente.minDistance = 8f;
 
-        // Cuerpo
-        Decorado(PrimitiveType.Capsule, "Cuerpo", g.transform, new Vector3(0f, 0.9f, 0f), new Vector3(0.8f, 0.65f, 0.7f), matCuerpo);
-        Decorado(PrimitiveType.Sphere, "Cabeza", g.transform, new Vector3(0f, 1.85f, 0f), Vector3.one * 0.5f, piel);
-        Decorado(PrimitiveType.Cube, "Ojos", g.transform, new Vector3(0f, 1.9f, 0.23f), new Vector3(0.28f, 0.06f, 0.04f), oscuro);
-        if (jugador)
-            Decorado(PrimitiveType.Cylinder, "Corona", g.transform, new Vector3(0f, 2.15f, 0f), new Vector3(0.42f, 0.08f, 0.42f), oro);
-        else if (samurai)
-            Decorado(PrimitiveType.Cylinder, "Kabuto", g.transform, new Vector3(0f, 2.05f, 0f), new Vector3(0.6f, 0.04f, 0.6f), matCuerpo);
+        Transform arma = null;
+        Animator animador = null;
+        if (prefab != null)
+        {
+            GameObject modelo = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            PrefabUtility.UnpackPrefabInstance(modelo, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            modelo.name = "Modelo";
+            modelo.transform.SetParent(g.transform, false);
+            modelo.transform.localPosition = Vector3.zero;
+            modelo.transform.localRotation = Quaternion.identity;
+            modelo.transform.localScale = Vector3.one * EscalaModelo;
+            foreach (Collider c in modelo.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
+            animador = modelo.GetComponentInChildren<Animator>();
+            // Aro de color bajo los pies para distinguir a cada guerrero
+            Decorado(PrimitiveType.Cylinder, "Aro", g.transform, new Vector3(0f, 0.02f, 0f), new Vector3(1.3f, 0.01f, 1.3f), matCuerpo);
+        }
         else
-            Decorado(PrimitiveType.Sphere, "Casco", g.transform, new Vector3(0f, 1.95f, 0f), new Vector3(0.55f, 0.4f, 0.55f), acero);
+        {
+            arma = CrearModeloPrimitivas(g.transform, matCuerpo, piel, acero, oscuro, oro, samurai, jugador);
+        }
+
+        Guerrero guerrero = g.AddComponent<Guerrero>();
+        guerrero.controladoPorJugador = jugador;
+        guerrero.velocidad = velocidad;
+        guerrero.objetivos = objetivos;
+        guerrero.sonidoAlcanzar = sonido;
+        guerrero.arma = arma;
+        guerrero.animador = animador;
+    }
+
+    static Transform CrearModeloPrimitivas(Transform g, Material matCuerpo, Material piel, Material acero, Material oscuro, Material oro,
+                                           bool samurai, bool jugador)
+    {
+        // Cuerpo
+        Decorado(PrimitiveType.Capsule, "Cuerpo", g, new Vector3(0f, 0.9f, 0f), new Vector3(0.8f, 0.65f, 0.7f), matCuerpo);
+        Decorado(PrimitiveType.Sphere, "Cabeza", g, new Vector3(0f, 1.85f, 0f), Vector3.one * 0.5f, piel);
+        Decorado(PrimitiveType.Cube, "Ojos", g, new Vector3(0f, 1.9f, 0.23f), new Vector3(0.28f, 0.06f, 0.04f), oscuro);
+        if (jugador)
+            Decorado(PrimitiveType.Cylinder, "Corona", g, new Vector3(0f, 2.15f, 0f), new Vector3(0.42f, 0.08f, 0.42f), oro);
+        else if (samurai)
+            Decorado(PrimitiveType.Cylinder, "Kabuto", g, new Vector3(0f, 2.05f, 0f), new Vector3(0.6f, 0.04f, 0.6f), matCuerpo);
+        else
+            Decorado(PrimitiveType.Sphere, "Casco", g, new Vector3(0f, 1.95f, 0f), new Vector3(0.55f, 0.4f, 0.55f), acero);
 
         if (!samurai)
-            Decorado(PrimitiveType.Cube, "Escudo", g.transform, new Vector3(-0.48f, 1.05f, 0.15f), new Vector3(0.08f, 0.65f, 0.5f), matCuerpo);
+            Decorado(PrimitiveType.Cube, "Escudo", g, new Vector3(-0.48f, 1.05f, 0.15f), new Vector3(0.08f, 0.65f, 0.5f), matCuerpo);
 
         // Arma: un pivote en la mano que se rota para blandirla
         GameObject brazo = new GameObject("Arma");
-        brazo.transform.SetParent(g.transform, false);
+        brazo.transform.SetParent(g, false);
         brazo.transform.localPosition = new Vector3(0.5f, 1.15f, 0.15f);
         brazo.transform.localRotation = Quaternion.Euler(-60f, 0f, 0f);
         float largo = samurai ? 1.3f : 1.05f;
@@ -226,12 +265,7 @@ public static class ConstructorEscenas
                  samurai ? new Vector3(0.16f, 0.16f, 0.04f) : new Vector3(0.38f, 0.07f, 0.07f), samurai ? oro : oscuro);
         Decorado(PrimitiveType.Cube, "Empunadura", brazo.transform, new Vector3(0f, 0f, 0.05f), new Vector3(0.06f, 0.06f, 0.3f), oscuro);
 
-        Guerrero guerrero = g.AddComponent<Guerrero>();
-        guerrero.controladoPorJugador = jugador;
-        guerrero.velocidad = velocidad;
-        guerrero.objetivos = objetivos;
-        guerrero.sonidoAlcanzar = sonido;
-        guerrero.arma = brazo.transform;
+        return brazo.transform;
     }
 
     // =====================================================================
@@ -286,9 +320,9 @@ public static class ConstructorEscenas
             Decorado(PrimitiveType.Sphere, "Roca", entorno.transform, new Vector3(Mathf.Cos(ang) * r, s * 0.2f, Mathf.Sin(ang) * r),
                      new Vector3(s, s * 0.55f, s * 0.85f), piedra);
         }
-        // Unas gradas delante de la pantalla
+        // Unas gradas detrás del espectador (fuera del encuadre inicial)
         for (int i = 0; i < 3; i++)
-            Decorado(PrimitiveType.Cube, "Grada", entorno.transform, new Vector3(0f, 0.2f + i * 0.4f, -7f - i * 1.2f),
+            Decorado(PrimitiveType.Cube, "Grada", entorno.transform, new Vector3(0f, 0.2f + i * 0.4f, -19f - i * 1.2f),
                      new Vector3(12f, 0.4f + i * 0.8f, 1.2f), grada);
 
         // --- Pantalla central ---
@@ -375,11 +409,13 @@ public static class ConstructorEscenas
     {
         string ruta = CarpetaMateriales + "/" + nombre + ".mat";
         Material m = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+        Shader sh = BuscarShader(shader);
         if (m == null)
         {
-            m = new Material(BuscarShader(shader));
+            m = new Material(sh);
             AssetDatabase.CreateAsset(m, ruta);
         }
+        else if (m.shader != sh) m.shader = sh;
         if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", color);
         if (m.HasProperty("_Color")) m.SetColor("_Color", color);
         if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", brillo);
@@ -390,9 +426,12 @@ public static class ConstructorEscenas
 
     static Shader BuscarShader(string preferido)
     {
-        string[] candidatos = preferido != null
-            ? new[] { preferido, "Universal Render Pipeline/Unlit", "Unlit/Texture" }
-            : new[] { "Standard", "Universal Render Pipeline/Lit", "Diffuse" };
+        bool urp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline != null;
+        string[] candidatos;
+        if (preferido != null)
+            candidatos = urp ? new[] { "Universal Render Pipeline/Unlit", preferido } : new[] { preferido, "Universal Render Pipeline/Unlit" };
+        else
+            candidatos = urp ? new[] { "Universal Render Pipeline/Lit", "Standard" } : new[] { "Standard", "Universal Render Pipeline/Lit", "Diffuse" };
         foreach (string n in candidatos)
         {
             Shader s = Shader.Find(n);

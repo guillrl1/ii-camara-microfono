@@ -12,6 +12,7 @@ using UnityEngine.Android;
 ///  - R: reproduce por los altavoces lo captado por el micrófono (los últimos segundos).
 ///  - T: finaliza la captación de audio (Microphone.End).
 ///  - G: vuelve a iniciar la captación.
+///  - N: cambia de micrófono (si hay varios).
 /// </summary>
 public class Recorder : MonoBehaviour
 {
@@ -19,8 +20,8 @@ public class Recorder : MonoBehaviour
     public AudioSource[] altavoces;
 
     [Header("Micrófono")]
-    [Tooltip("Índice del micrófono en Microphone.devices (si hay varios).")]
-    public int indiceDispositivo = 0;
+    [Tooltip("Índice del micrófono en Microphone.devices. -1 = elegir automáticamente el primero físico.")]
+    public int indiceDispositivo = -1;
     [Tooltip("Duración máxima en segundos del AudioClip generado por Microphone.Start.")]
     public int duracion = 10;
     [Tooltip("Frecuencia de muestreo recomendada: 44100 Hz.")]
@@ -30,11 +31,13 @@ public class Recorder : MonoBehaviour
     public KeyCode teclaReproducir = KeyCode.R;
     public KeyCode teclaParar = KeyCode.T;
     public KeyCode teclaGrabar = KeyCode.G;
+    public KeyCode teclaCambiarMicro = KeyCode.N;
 
     // Variable de tipo AudioClip con lo que devuelve Microphone.Start
     AudioClip clipMicrofono;
     string dispositivo;            // nombre del micrófono ("" = por defecto)
     bool hayMicrofono;
+    string[] dispositivos = new string[0];
     bool haDadoLaVuelta;           // el buffer circular ya se ha llenado al menos una vez
     int ultimaPosicion;            // última posición de escritura conocida
     float[] bufferNivel = new float[256];
@@ -54,7 +57,7 @@ public class Recorder : MonoBehaviour
         yield return PedirPermiso();
 
         // Buena práctica: comprobar los dispositivos disponibles (puede haber varios o ninguno)
-        string[] dispositivos = Microphone.devices;
+        dispositivos = Microphone.devices;
         if (dispositivos.Length == 0)
         {
             Estado = "No se ha encontrado ningún micrófono";
@@ -64,18 +67,33 @@ public class Recorder : MonoBehaviour
         for (int i = 0; i < dispositivos.Length; i++)
             Debug.Log("[Recorder] Micrófono " + i + ": " + dispositivos[i]);
 
-        indiceDispositivo = Mathf.Clamp(indiceDispositivo, 0, dispositivos.Length - 1);
-        dispositivo = dispositivos[indiceDispositivo];
+        if (indiceDispositivo < 0) indiceDispositivo = Dispositivos.PrimeroFisico(dispositivos);
         hayMicrofono = true;
-
-        // Ajustar la frecuencia a lo que soporte el dispositivo (0,0 = cualquiera)
-        int minFrec, maxFrec;
-        Microphone.GetDeviceCaps(dispositivo, out minFrec, out maxFrec);
-        if (maxFrec > 0) frecuencia = Mathf.Clamp(frecuencia, minFrec, maxFrec);
-        Debug.Log("[Recorder] Usando '" + dispositivo + "' a " + frecuencia + " Hz");
+        SeleccionarDispositivo(Mathf.Clamp(indiceDispositivo, 0, dispositivos.Length - 1));
 
         // Iniciar la recogida de audio por el micrófono
         EmpezarGrabacion();
+    }
+
+    void SeleccionarDispositivo(int indice)
+    {
+        indiceDispositivo = indice;
+        dispositivo = dispositivos[indice];
+        // Ajustar la frecuencia a lo que soporte el dispositivo (0,0 = cualquiera)
+        int minFrec, maxFrec;
+        Microphone.GetDeviceCaps(dispositivo, out minFrec, out maxFrec);
+        frecuencia = 44100;
+        if (maxFrec > 0) frecuencia = Mathf.Clamp(frecuencia, minFrec, maxFrec);
+        Debug.Log("[Recorder] Usando '" + dispositivo + "' a " + frecuencia + " Hz");
+    }
+
+    public void CambiarMicrofono()
+    {
+        if (dispositivos.Length < 2) { Debug.Log("[Recorder] Solo hay un micrófono disponible."); return; }
+        bool grabando = Grabando;
+        if (grabando) Microphone.End(dispositivo);
+        SeleccionarDispositivo((indiceDispositivo + 1) % dispositivos.Length);
+        if (grabando) EmpezarGrabacion();
     }
 
     void Update()
@@ -87,6 +105,8 @@ public class Recorder : MonoBehaviour
         if (Teclado.Pulsada(teclaParar)) PararGrabacion();
 
         if (Teclado.Pulsada(teclaGrabar)) EmpezarGrabacion();
+
+        if (Teclado.Pulsada(teclaCambiarMicro)) CambiarMicrofono();
 
         ActualizarPosicionYNivel();
     }

@@ -21,8 +21,8 @@ using UnityEngine.Android;
 public class TV : MonoBehaviour
 {
     [Header("Cámara")]
-    [Tooltip("Índice de la cámara en WebCamTexture.devices (si hay varias).")]
-    public int indiceCamara = 0;
+    [Tooltip("Índice de la cámara en WebCamTexture.devices. -1 = elegir automáticamente la primera física.")]
+    public int indiceCamara = -1;
     public int anchoSolicitado = 1280;
     public int altoSolicitado = 720;
     public int fpsSolicitados = 30;
@@ -91,6 +91,12 @@ public class TV : MonoBehaviour
         for (int i = 0; i < camaras.Length; i++)
             Debug.Log("[TV] Cámara " + i + ": " + camaras[i].name + (camaras[i].isFrontFacing ? " (frontal)" : ""));
 
+        if (indiceCamara < 0)
+        {
+            string[] nombres = new string[camaras.Length];
+            for (int i = 0; i < camaras.Length; i++) nombres[i] = camaras[i].name;
+            indiceCamara = Dispositivos.PrimeroFisico(nombres);
+        }
         CrearWebcamTexture(Mathf.Clamp(indiceCamara, 0, camaras.Length - 1));
         Estado = "Lista. Pulsa S para encender";
     }

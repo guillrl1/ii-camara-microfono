@@ -32,7 +32,7 @@ public class PanelPantalla : MonoBehaviour
             GUI.color = Color.Lerp(Color.green, Color.red, recorder.NivelEntrada);
             GUI.DrawTexture(new Rect(barra.x, barra.y, barra.width * recorder.NivelEntrada, barra.height), blanco);
             GUI.color = Color.white;
-            GUILayout.Label("R: reproducir por los altavoces · T: parar micro · G: grabar", estilo);
+            GUILayout.Label("R: reproducir · T: parar micro · G: grabar · N: cambiar micro", estilo);
         }
 
         GUILayout.Space(8);
