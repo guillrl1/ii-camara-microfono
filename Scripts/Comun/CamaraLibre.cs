@@ -1,32 +1,23 @@
 using UnityEngine;
 
-/// <summary>
-/// Movimiento sencillo por el espacio abierto con el teclado:
-/// flechas para andar (arriba/abajo) y girar (izquierda/derecha),
-/// Re Pág / Av Pág para subir y bajar. Se usan flechas para no chocar con las teclas S, P, X, R, T, G.
-/// </summary>
+// Moverse por el escenario: flechas arriba/abajo para andar, izquierda/derecha para girar
+// y Re Pág / Av Pág para subir y bajar (no se usa WASD porque S y P son teclas de la cámara).
 public class CamaraLibre : MonoBehaviour
 {
     public float velocidad = 6f;
     public float velocidadGiro = 70f;
-    public float alturaMinima = 0.5f;
 
     void Update()
     {
-        float avance = 0f, giro = 0f, subir = 0f;
-        if (Teclado.Mantenida(KeyCode.UpArrow)) avance += 1f;
-        if (Teclado.Mantenida(KeyCode.DownArrow)) avance -= 1f;
-        if (Teclado.Mantenida(KeyCode.RightArrow)) giro += 1f;
-        if (Teclado.Mantenida(KeyCode.LeftArrow)) giro -= 1f;
-        if (Teclado.Mantenida(KeyCode.PageUp)) subir += 1f;
-        if (Teclado.Mantenida(KeyCode.PageDown)) subir -= 1f;
+        float avance = Eje(KeyCode.UpArrow, KeyCode.DownArrow);
+        float giro = Eje(KeyCode.RightArrow, KeyCode.LeftArrow);
+        float subir = Eje(KeyCode.PageUp, KeyCode.PageDown);
 
-        Vector3 adelante = transform.forward;
-        adelante.y = 0f;
-        adelante.Normalize();
-        Vector3 pos = transform.position + (adelante * avance + Vector3.up * subir) * velocidad * Time.deltaTime;
-        pos.y = Mathf.Max(alturaMinima, pos.y);
-        transform.position = pos;
+        Vector3 adelante = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
+        transform.position += (adelante * avance + Vector3.up * subir) * velocidad * Time.deltaTime;
         transform.Rotate(0f, giro * velocidadGiro * Time.deltaTime, 0f, Space.World);
     }
+
+    static float Eje(KeyCode positiva, KeyCode negativa) =>
+        (Input.GetKey(positiva) ? 1f : 0f) - (Input.GetKey(negativa) ? 1f : 0f);
 }

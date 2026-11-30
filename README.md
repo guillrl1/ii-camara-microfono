@@ -19,11 +19,11 @@ La práctica se ha ejecutado en Unity 6.5 (6000.5.11f1, URP) partiendo del proye
 Partiendo de la escena de los guerreros, añadimos sonido: cada vez que un guerrero llega a uno de los cuatro estandartes de la escena, se reproduce uno de los sonidos adjuntos. Los soldados reproducen `espada.mp3` y los Lich `katana.mp3`. Además, la música `musica_cuerno_vikingo.mp3` suena de fondo en bucle. Los guerreros son los de la escena de la P04: dos soldados *Mini Legion Footman* y dos *Mini Legion Lich* recorren los estandartes de forma automática, y un quinto soldado (el del aro dorado) lo controla el jugador con WASD o las flechas.
 
 ### Cómo lo hemos resuelto y funciones clave
-- **`AudioSource` + `AudioClip` (`Guerrero.cs`)**: cada guerrero tiene un componente `AudioSource`, y en el campo `sonidoAlcanzar` se arrastra desde el editor el asset de audio importado. Al detectar el objetivo en `OnTriggerEnter` se llama a `fuenteAudio.PlayOneShot(sonidoAlcanzar, volumen)` con una pequeña variación aleatoria de `pitch` para que no suene siempre igual.
+- **`AudioSource` + `AudioClip` (`Guerrero.cs`)**: cada guerrero tiene un componente `AudioSource`, y en el campo `sonidoAlcanzar` se arrastra desde el editor el asset de audio importado. Al detectar el objetivo en `OnTriggerEnter` se llama a `fuenteAudio.PlayOneShot(sonidoAlcanzar)`.
 - **Detección del objetivo (`Objetivo.cs`)**: cada estandarte tiene un `SphereCollider` con `isTrigger` activado. El guerrero lleva un `Rigidbody` cinemático que movemos con `MovePosition`/`MoveRotation` en `FixedUpdate`, así se disparan los eventos de trigger. El estandarte cuenta los impactos y su bandera parpadea con una corrutina.
-- **Animaciones (`Guerrero.cs`)**: el `Animator` de los modelos Mini Legion no tiene parámetros, así que cambiamos de estado por nombre con `CrossFadeInFixedTime`: *Walk* mientras se mueve, *Idle* parado y *Attack01* al alcanzar el estandarte. Con `HasState` buscamos el nombre sin distinguir mayúsculas, porque el Footman usa `Walk` y el Lich `walk`.
+- **Animaciones (`Guerrero.cs`)**: el `Animator` de los modelos Mini Legion no tiene parámetros, así que cambiamos de estado por nombre con `CrossFadeInFixedTime`: *Walk* mientras se mueve, *Idle* parado y *Attack01* al alcanzar el estandarte. Si `HasState` no encuentra el estado, se prueba con el nombre en minúsculas, porque el Footman usa `Walk` y el Lich `walk`.
 - **Evento estático (`Guerrero.ObjetivoAlcanzado`)**: igual que en la práctica de delegados y eventos, el guerrero lanza `public static event Action<Guerrero, Objetivo>`, al que se suscribe el HUD (`PanelGuerreros.cs`) con `+=` en `OnEnable` y se desuscribe con `-=` en `OnDisable`.
-- **Componente reutilizable (`SonidoAlAlcanzarObjetivo.cs`)**: versión genérica que se puede añadir a cualquier guerrero (por ejemplo, los Mini Legion de la P04). Reproduce el clip en `OnTriggerEnter`, `OnCollisionEnter` u `OnControllerColliderHit` si el otro objeto tiene la etiqueta `Objetivo` o el componente `Objetivo`.
+- **Componente reutilizable (`SonidoAlAlcanzarObjetivo.cs`)**: versión genérica que se puede añadir a cualquier guerrero (por ejemplo, los Mini Legion de la P04). Reproduce el clip en `OnTriggerEnter` u `OnCollisionEnter` si el otro objeto tiene la etiqueta `Objetivo` o el componente `Objetivo`.
 
 ### Scripts del ejercicio
 - [Guerrero.cs](Scripts/01_Guerreros/Guerrero.cs)
@@ -42,7 +42,7 @@ Partiendo de la escena de los guerreros, añadimos sonido: cada vez que un guerr
 Creamos una escena en un espacio abierto (suelo, árboles, rocas y unas gradas) con una pantalla central y dos altavoces. Al iniciar la escena se empieza a captar audio por el micrófono. Al pulsar **R**, los altavoces reproducen lo que se ha captado. Con **T** se detiene el micrófono, con **G** se vuelve a iniciar y con **N** se cambia de micrófono.
 
 ### Cómo lo hemos resuelto y funciones clave
-- **Dispositivos disponibles (`Recorder.cs`)**: como recomienda el guion, antes de grabar recorremos `Microphone.devices` y los mostramos por consola. Si no hay ninguno se avisa y no se graba. Si hay varios, se elige el primero **físico** (`Dispositivos.cs` descarta los virtuales como NVIDIA Broadcast u OBS, que no dan señal si su aplicación está cerrada). Con `Microphone.GetDeviceCaps` ajustamos la frecuencia (44100 Hz) a la que soporta el dispositivo.
+- **Dispositivos disponibles (`Recorder.cs`)**: como recomienda el guion, antes de grabar recorremos `Microphone.devices` y los mostramos por consola. Si no hay ninguno se avisa y no se graba. Si hay varios, se elige el primero **físico** (`Recorder.PrimeroFisico` descarta los virtuales como NVIDIA Broadcast u OBS, que no dan señal si su aplicación está cerrada; `TV.cs` usa la misma función para las cámaras). Con `Microphone.GetDeviceCaps` ajustamos la frecuencia (44100 Hz) a la que soporta el dispositivo.
 - **`Microphone.Start(dispositivo, true, 10, 44100)`**: devuelve el `AudioClip` donde se va escribiendo el audio. Al grabar en bucle, el clip funciona como un buffer circular. Por eso, al pulsar R copiamos sus muestras (`GetData`) en orden cronológico a partir de `Microphone.GetPosition`, creamos un clip nuevo con `AudioClip.Create` + `SetData`, lo asignamos al `clip` de cada `AudioSource` de los altavoces y llamamos a `Play()`. Así se oyen los últimos 10 segundos en orden.
 - **`Microphone.End(dispositivo)`**: se llama al pulsar T y también en `OnDisable` para liberar el micrófono.
 - **Vúmetro y altavoces (`Altavoz.cs`, `PanelPantalla.cs`)**: el HUD muestra el nivel de entrada (RMS de las últimas muestras del clip) y el cono de cada altavoz vibra según `AudioSource.GetOutputData`.
@@ -65,7 +65,7 @@ Al pulsar R, el HUD muestra "Reproduciendo X s por 2 altavoces" y los conos de l
 En la misma escena, la pantalla central muestra lo que capta la cámara del dispositivo. Con **S** se inicia la captura, con **Espacio** se pausa o se reanuda y con **P** se para. Al arrancar, el nombre de cada cámara disponible y el de la seleccionada se muestran en la consola. Con **C** se cambia de cámara si hay varias.
 
 ### Cómo lo hemos resuelto y funciones clave
-- **Material de la pantalla (`TV.cs`)**: en `Start()` obtenemos el `Renderer` del objeto que hace de pantalla y accedemos a su `material` (con un shader `Unlit/Texture` para que la imagen se vea con su brillo real).
+- **Material de la pantalla (`TV.cs`)**: en `Start()` obtenemos el `Renderer` del objeto que hace de pantalla y accedemos a su `material` (con un shader `Universal Render Pipeline/Unlit` para que la imagen se vea con su brillo real).
 - **`WebCamTexture`**: recorremos `WebCamTexture.devices`, mostramos con `Debug.Log` el `name` de cada cámara (indicando si es frontal), elegimos la primera física si la hay y creamos la textura con `new WebCamTexture(nombre, 1280, 720, 30)`. Al pulsar S asignamos `tvMaterial.mainTexture = webcamTexture` y llamamos a `Play()`. Para pausar se usa `Pause()` y para parar `Stop()`.
 - **Orientación en móviles**: corregimos `videoRotationAngle` y `videoVerticallyMirrored` para que la imagen no salga girada ni invertida.
 
@@ -103,12 +103,11 @@ Cada pulsación de X actualiza la pantalla pequeña superior con la última foto
 
 ## Scripts comunes y construcción de las escenas
 
-- [Teclado.cs](Scripts/Comun/Teclado.cs): lee el teclado con `Input.GetKey`/`GetKeyDown` como en el guion. Si el proyecto solo tiene activado el nuevo Input System, pasa a leer el teclado de ese sistema por reflexión, así funciona con cualquier configuración.
+Todas las teclas se leen con `Input.GetKey`/`Input.GetKeyDown`, como en el guion.
+
 - [CamaraLibre.cs](Scripts/Comun/CamaraLibre.cs): movimiento por el espacio abierto con las flechas (y Re Pág / Av Pág para subir y bajar).
 - [PanelPantalla.cs](Scripts/Comun/PanelPantalla.cs): HUD con los controles, el estado del micrófono y la cámara y el vúmetro.
-- [Dispositivos.cs](Scripts/Comun/Dispositivos.cs): elige el primer micrófono o cámara físico cuando hay varios dispositivos.
-- [ColorMaterial.cs](Scripts/Comun/ColorMaterial.cs): cambia el color de un material tanto en Built-in (`_Color`) como en URP (`_BaseColor`).
-- [ConstructorEscenas.cs](Scripts/Editor/ConstructorEscenas.cs): script de editor que genera las dos escenas (guerreros con los modelos Mini Legion y pantalla), sus materiales (URP o Built-in según el proyecto) y las Build Settings. Se ejecuta al abrir el proyecto por primera vez y desde el menú **Práctica → Reconstruir escenas**.
+- [ConstructorEscenas.cs](Scripts/Editor/ConstructorEscenas.cs): script de editor que genera las dos escenas (guerreros con los modelos Mini Legion y pantalla), sus materiales URP y las Build Settings. Se ejecuta al abrir el proyecto por primera vez y desde el menú **Práctica → Reconstruir escenas**.
 
 ## Controles
 

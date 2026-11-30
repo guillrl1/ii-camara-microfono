@@ -1,48 +1,30 @@
 using System.Collections;
 using UnityEngine;
 
-/// <summary>
-/// Objetivo (estandarte) al que se dirigen los guerreros. Necesita un Collider marcado
-/// como Trigger. Cuando un guerrero lo alcanza, la bandera parpadea y se cuenta el impacto.
-/// </summary>
+// Estandarte con un Collider "Is Trigger": cuenta las veces que lo alcanzan y su bandera parpadea.
 public class Objetivo : MonoBehaviour
 {
-    [Tooltip("Renderer de la bandera que parpadea al ser alcanzado (opcional).")]
     public Renderer bandera;
-    public Color colorDestello = Color.white;
-    public float duracionDestello = 0.35f;
-
     public int VecesAlcanzado { get; private set; }
 
     Color colorOriginal;
-    Coroutine destello;
 
-    void Awake()
-    {
-        Collider zona = GetComponent<Collider>();
-        if (zona != null) zona.isTrigger = true;
-        else Debug.LogWarning(name + ": el Objetivo necesita un Collider (se usará como Trigger).");
-        if (bandera != null) colorOriginal = ColorMaterial.Obtener(bandera.material);
-    }
+    void Start() => colorOriginal = bandera.material.color;
 
-    /// <summary>Lo llama el guerrero al llegar.</summary>
-    public void Alcanzado(Guerrero quien)
+    public void Alcanzado()
     {
         VecesAlcanzado++;
-        if (bandera == null) return;
-        if (destello != null) StopCoroutine(destello);
-        destello = StartCoroutine(Destellar());
+        StopAllCoroutines();
+        StartCoroutine(Parpadear());
     }
 
-    IEnumerator Destellar()
+    IEnumerator Parpadear()
     {
-        float t = 0f;
-        while (t < duracionDestello)
+        for (float t = 0f; t < 0.35f; t += Time.deltaTime)
         {
-            t += Time.deltaTime;
-            ColorMaterial.Poner(bandera.material, Color.Lerp(colorDestello, colorOriginal, t / duracionDestello));
+            bandera.material.color = Color.Lerp(Color.white, colorOriginal, t / 0.35f);
             yield return null;
         }
-        ColorMaterial.Poner(bandera.material, colorOriginal);
+        bandera.material.color = colorOriginal;
     }
 }
